@@ -15,6 +15,19 @@ const PHOTO_PLACEHOLDER = 'images/placeholder.svg';
 
 const POSITION_ORDER = ['G', 'AT', 'MF', 'DF', 'MG', 'AN', 'TR', 'HC', 'C'];
 
+/** 画面表示用の日本語ポジション名（内部キーは英語略称のまま） */
+const POSITION_LABELS = {
+  G: 'ゴール',
+  AT: 'アタック',
+  MF: 'ミッドフィールド',
+  DF: 'ディフェンス',
+  MG: 'マネージャー',
+  AN: 'アナリスト',
+  TR: 'トレーナー',
+  HC: 'ヘッドコーチ',
+  C: 'コーチ'
+};
+
 const STAFF_ORDER = ['MG', 'AN', 'TR', 'HC', 'C'];
 
 const GRADE_GROUPS = [
@@ -1015,6 +1028,17 @@ function staffRoleOrder(position) {
   return idx === -1 ? STAFF_ORDER.length : idx;
 }
 
+/** ポジション略称を日本語表示名へ（不明な場合は略称をそのまま返す） */
+function positionDisplayName(code) {
+  return POSITION_LABELS[code] || code;
+}
+
+/** セクション見出しなど: 「ゴール（G）」形式 */
+function positionSectionTitle(code) {
+  const label = POSITION_LABELS[code];
+  return label ? `${label}（${code}）` : code;
+}
+
 /** UN順表示: 背番号昇順 → スタッフは MG→AN→TR、各役割内は学年降順 */
 function sortForUNView(players) {
   const withUN = players.filter(p => p.UN != null).sort((a, b) => a.UN - b.UN);
@@ -1035,6 +1059,7 @@ function getSearchMatchedPlayers() {
       (p.UN != null && String(p.UN).includes(q)) ||
       p.positionLabel.includes(q) ||
       p.position.includes(q) ||
+      positionDisplayName(p.position).includes(q) ||
       p.faculty.includes(q) ||
       p.highSchool.includes(q) ||
       p.grade.includes(q) ||
@@ -1048,12 +1073,12 @@ function getDisplayGroups() {
   if (groupMode === 'position') {
     if (currentFilter === 'all') {
       return POSITION_ORDER.map(pos => ({
-        title: pos,
+        title: positionSectionTitle(pos),
         players: sortByUN(matched.filter(p => p.position === pos))
       })).filter(g => g.players.length > 0);
     }
     return [{
-      title: currentFilter,
+      title: positionSectionTitle(currentFilter),
       players: sortByUN(matched.filter(p => p.position === currentFilter))
     }];
   }
@@ -1089,7 +1114,7 @@ function renderSubFilters() {
 
   const chips = groupMode === 'position'
     ? ['all', ...POSITION_ORDER].map(key => {
-        const label = key === 'all' ? 'すべて' : key;
+        const label = key === 'all' ? 'すべて' : positionDisplayName(key);
         const active = currentFilter === key ? ' active' : '';
         return `<button class="filter-chip${active}" data-filter="${key}">${label}</button>`;
       }).join('')
@@ -1121,7 +1146,7 @@ function renderPlayerCard(p, i) {
         ${cnHtml}
         <div class="player-card__faculty">${escapeHtml(p.faculty)}</div>
         <div class="player-card__meta">
-          <span class="player-card__position">${p.position}</span>
+          <span class="player-card__position">${escapeHtml(positionDisplayName(p.position))}</span>
           ${p.grade ? `<span class="player-card__grade">${escapeHtml(p.grade)}</span>` : ''}
         </div>
       </div>
@@ -1141,7 +1166,7 @@ function renderPlayerTableRow(p) {
       <td class="player-table__cell player-table__cell--faculty">${escapeHtml(p.faculty || '—')}</td>
       <td class="player-table__cell player-table__cell--grade">${p.grade ? escapeHtml(p.grade) : '—'}</td>
       <td class="player-table__cell player-table__cell--pos">
-        <span class="player-table__pos">${escapeHtml(p.position)}</span>
+        <span class="player-table__pos">${escapeHtml(positionDisplayName(p.position))}</span>
       </td>
     </tr>
   `;
@@ -1156,7 +1181,7 @@ const PLAYER_TABLE_HEAD = `
       <th scope="col" class="player-table__th player-table__th--name">名前</th>
       <th scope="col" class="player-table__th player-table__th--faculty">学部</th>
       <th scope="col" class="player-table__th player-table__th--grade">学年</th>
-      <th scope="col" class="player-table__th player-table__th--pos">POS</th>
+      <th scope="col" class="player-table__th player-table__th--pos">ポジション</th>
     </tr>
   </thead>
 `;
@@ -1246,7 +1271,7 @@ function openSheet(player) {
       <h2 class="sheet-hero__name" id="sheetName">${escapeHtml(player.name)}</h2>
       ${player.CN ? `<p class="sheet-hero__cn">${formatCN(player)}</p>` : ''}
       <div class="sheet-hero__tags">
-        <span class="sheet-tag">${escapeHtml(player.positionLabel)}</span>
+        <span class="sheet-tag">${escapeHtml(positionSectionTitle(player.position))}</span>
         ${player.grade ? `<span class="sheet-tag">${escapeHtml(player.grade)}</span>` : ''}
         ${player.faculty ? `<span class="sheet-tag">${escapeHtml(player.faculty)}</span>` : ''}
       </div>
@@ -1275,7 +1300,7 @@ function openSheet(player) {
         </div>` : ''}
         <div class="sheet-profile-item">
           <span class="sheet-profile-item__label">ポジション</span>
-          <span class="sheet-profile-item__value">${escapeHtml(player.positionLabel)}</span>
+          <span class="sheet-profile-item__value">${escapeHtml(positionSectionTitle(player.position))}</span>
         </div>
         <div class="sheet-profile-item">
           <span class="sheet-profile-item__label">出身高校</span>
